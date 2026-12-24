@@ -1,0 +1,23 @@
+# Household Planner on a Linux machine without Docker. See SERVER.md.
+# Copy to /etc/systemd/system/, change the four CHANGE-ME lines, then:
+#   sudo systemctl enable --now household-planner
+#   journalctl -u household-planner        (shows the setup code)
+[Unit]
+Description=Household Planner server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# An ordinary user of its own: sudo useradd --system --home /srv/planner planner
+User=CHANGE-ME
+ExecStart=/usr/bin/node /opt/household-planner/dist/server/main.js --household-server --data-dir /srv/planner/data --backup-dir CHANGE-ME --url https://CHANGE-ME.ts.net
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/planner CHANGE-ME
+
+[Install]
+WantedBy=multi-user.target

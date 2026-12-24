@@ -351,6 +351,9 @@ jobs:
       # the setup .exe.
       - name: Stage artifacts
         shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ runner.os == 'Linux' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ runner.os == 'Linux' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         run: |
           set -euo pipefail
           version=$(node -p "require('./package.json').version")
@@ -367,6 +370,12 @@ jobs:
               copy "$b/deb/*.deb" "household-planner_${version}_linux-x86_64.deb" required
               copy "$b/appimage/*.AppImage" "household-planner_${version}_linux-x86_64.AppImage" required
               copy "$b/appimage/*.AppImage.sig" "household-planner_${version}_linux-x86_64.AppImage.sig"
+              # The household server for a machine without Docker: the same dist folder as in the app, with its guide.
+              server=$(mktemp -d)/household-planner
+              mkdir -p "$server"
+              cp -r dist docs/SERVER.md docker/household-planner.service "$server/"
+              tar -C "$(dirname "$server")" --owner=0 --group=0 --numeric-owner -czf "$out/household-planner_${version}_server.tar.gz" household-planner
+              if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then npm run tauri -- signer sign "$PWD/$out/household-planner_${version}_server.tar.gz"; fi
               ;;
             Windows)
               copy "$b/nsis/*-setup.exe" "household-planner_${version}_windows-x86_64-setup.exe" required

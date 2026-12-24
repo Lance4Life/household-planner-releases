@@ -1,0 +1,22 @@
+# Household Planner on your own server. See SERVER.md.
+services:
+  planner:
+    image: ghcr.io/lance4life/household-planner:latest
+    container_name: household-planner
+    restart: unless-stopped
+    environment:
+      # What you will open. With Tailscale Serve: https://<this machine's name>.<your tailnet>.ts.net
+      PLANNER_URL: https://CHANGE-ME.ts.net
+      PLANNER_BACKUP_DIR: /backups
+      # The user the files should belong to: the output of `id -u` and `id -g`.
+      PUID: 1000
+      PGID: 1000
+    volumes:
+      - ./data:/data
+      # Put this one on another disk.
+      - ./backups:/backups
+    ports:
+      # This machine only: Tailscale Serve (or your own proxy) on it is the way in.
+      - 127.0.0.1:4870:4870
+    security_opt:
+      - no-new-privileges:true

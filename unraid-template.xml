@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!-- Unraid 7 template for the household server. See SERVER.md, "On Unraid". Fields: unraid/webgui, dynamix.docker.manager/include/Helpers.php. -->
+<Container version="2">
+  <Name>household-planner</Name>
+  <Repository>ghcr.io/lance4life/household-planner:latest</Repository>
+  <Registry>https://github.com/Lance4Life/household-planner-releases</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/Lance4Life/household-planner-releases</Support>
+  <Project>https://github.com/Lance4Life/household-planner-releases</Project>
+  <Overview>Household Planner for everyone who runs your household: separate sign-ins, each change with a name on it, and your numbers on your own server. Reached through Tailscale Serve; no port is opened on your network. The setup code is in the container's log the first time it starts.</Overview>
+  <Category>Productivity: Tools:</Category>
+  <WebUI>http://[IP]:[PORT:4870]</WebUI>
+  <Icon>https://raw.githubusercontent.com/Lance4Life/household-planner-releases/main/icon.png</Icon>
+  <TailscaleEnabled>true</TailscaleEnabled>
+  <TailscaleHostname>planner</TailscaleHostname>
+  <TailscaleServe>serve</TailscaleServe>
+  <TailscaleServePort>4870</TailscaleServePort>
+  <TailscaleStateDir>/state</TailscaleStateDir>
+  <Config Name="Address" Target="PLANNER_URL" Default="https://planner.CHANGE-ME.ts.net" Mode="" Description="What you will open: https://, the Tailscale hostname above, and your tailnet's name (Tailscale admin console, DNS)." Type="Variable" Display="always" Required="true" Mask="false">https://planner.CHANGE-ME.ts.net</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/household-planner/data" Mode="rw" Description="Your household's numbers, transactions and accounts. Only this container may use this folder." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/household-planner/data</Config>
+  <Config Name="Daily copies" Target="/backups" Default="/mnt/user/backups/household-planner" Mode="rw" Description="A whole copy each day. Choose a share on other disks than the data." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/backups/household-planner</Config>
+  <Config Name="Tailscale state" Target="/state" Default="/mnt/user/appdata/household-planner/tailscale" Mode="rw" Description="So the container stays the same machine on your tailnet after an update." Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/household-planner/tailscale</Config>
+  <Config Name="Copies folder" Target="PLANNER_BACKUP_DIR" Default="/backups" Mode="" Description="Leave as it is." Type="Variable" Display="advanced-hide" Required="true" Mask="false">/backups</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="The user the files belong to (99 is nobody)." Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="The group the files belong to (100 is users)." Type="Variable" Display="advanced" Required="true" Mask="false">100</Config>
+  <Config Name="Recovery" Target="PLANNER_RECOVER" Default="0" Mode="" Description="Set to 1 and restart to print a one-time code in the log, when nobody can sign in. Set it back to 0 afterwards." Type="Variable" Display="advanced" Required="false" Mask="false">0</Config>
+</Container>

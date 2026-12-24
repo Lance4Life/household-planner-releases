@@ -1,0 +1,73 @@
+name: Household server image
+
+# Builds the household server's container (docker/Dockerfile), tests it the way Unraid and Docker run it
+# (scripts/image-smoke.sh), and only when `publish` is ticked pushes it to this repository's registry as
+# ghcr.io/<owner>/household-planner:<version> and :latest, for Intel/AMD and ARM machines.
+#
+# Runs in the public releases repo like package.yml (free minutes); scripts/sync-release-workflows.sh copies it.
+#   gh workflow run server-image.yml --repo Lance4Life/household-planner-releases -f source_ref=<commit>
+#   gh workflow run server-image.yml --repo Lance4Life/household-planner-releases -f source_ref=<commit> -f publish=true
+#
+# A new package on GitHub is private until its owner makes it public (once; it can't be undone).
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Branch or commit of Lance4Life/financial-planner to build
+        default: main
+      publish:
+        description: Push the image once it has passed
+        type: boolean
+        default: false
+
+env:
+  SOURCE_REPO: Lance4Life/financial-planner
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ inputs.source_ref }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+      - run: npm run build
+
+      - uses: docker/setup-qemu-action@v3
+        if: inputs.publish
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and test
+        run: |
+          set -euo pipefail
+          docker buildx build --load --pull -f docker/Dockerfile -t household-planner:test .
+          bash scripts/image-smoke.sh household-planner:test docker
+
+      - name: Publish
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          sha=$(git rev-parse HEAD)
+          image="ghcr.io/$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')/household-planner"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx build --push -f docker/Dockerfile --platform linux/amd64,linux/arm64 \
+            -t "$image:$version" -t "$image:latest" \
+            --label "org.opencontainers.image.title=Household Planner" \
+            --label "org.opencontainers.image.version=$version" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "planner.source-commit=$sha" .
+          docker buildx imagetools inspect "$image:$version"
