@@ -254,6 +254,15 @@ jobs:
           fi
           echo "Closing the app stopped its local server sidecar (no orphaned process)."
 
+      # The same installed app, connected to a household server: its window has to get there, signed in.
+      - name: Connection check (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          pgrep Xvfb > /dev/null || { Xvfb :99 -screen 0 1280x1024x24 > /dev/null 2>&1 & sleep 1; }
+          DISPLAY=:99 node scripts/connect-check.mjs /usr/bin/financial-planner-desktop
+
       - name: Launch check (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

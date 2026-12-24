@@ -69,7 +69,11 @@ A desktop computer can do this too. It has to stay awake whenever anyone wants t
 
 1. In the desktop app: **Backup → Download backup file**.
 2. On the server's page: sign in, then **Restore from a backup** and choose that file.
-3. From now on, use the server's address. The desktop app keeps its old copy, and changes there don't reach the server. Leave it alone or delete it once you're sure.
+3. In the desktop app: **Sharing → Connect this app to your server**, and sign in with your account there.
+
+From then on the desktop app opens your household on the server, already signed in. It also keeps a copy of everything on that computer, looking every hour while it's open. The numbers it had before stay on the computer, out of the way.
+
+On another computer with the app, choose **Connect to our household's server** on its first page. Any browser works too, without the app.
 
 ## Invite the other person
 
@@ -95,7 +99,7 @@ Everything from the last two days is kept, then one a day for two months, then o
 
 Keep a copy outside your home as well: include both folders in whatever you already use for that, or download a backup file now and then.
 
-**If the server is lost:** set it up again on any machine, make your accounts, and restore the newest `planner-copy-….json.gz` under **Restore from a backup**. The desktop app opens these files too, so you can also carry on alone on one computer.
+**If the server is lost:** a connected desktop app says it can't be reached and offers the newest copy on that computer, so you can carry on there at once. To set the server up again, install it on any machine, make your accounts, and restore the newest `planner-copy-….json.gz` under **Restore from a backup**.
 
 ## Forgotten passwords and lost devices
 
