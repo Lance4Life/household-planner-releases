@@ -44,6 +44,9 @@ jobs:
   # packaging/macos-* builds only that platform (useful when chasing one platform's failure);
   # anything else builds all three.
   plan:
+    # In the public repository only by hand: a release's own tag names no commit to build there, and built the
+    # private repository's main branch instead (it failed after every release until 0.77.0).
+    if: github.repository == 'Lance4Life/financial-planner' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
