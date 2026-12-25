@@ -1,0 +1,62 @@
+name: Update from a published version
+
+# Takes AppImages that were really published, however old, and has each update itself to the newest one from the live
+# release, by the same calls as the app's own button, with a household and transactions saved in it first
+# (scripts/update-e2e.mjs --published). update-check.yml tests the update of the version being built; this tests what
+# someone who hasn't updated for a while will meet. Nothing is built, and nothing is published.
+#
+# Runs in the public releases repo, like the others:
+#   gh workflow run update-from-published.yml --repo Lance4Life/household-planner-releases -f source_ref=<commit> -f from='["0.2.1"]'
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Branch or commit of Lance4Life/financial-planner with the script to run
+        default: main
+      from:
+        description: Published versions to start from, as a JSON list
+        default: '["0.2.1", "0.50.0"]'
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: from ${{ matrix.from }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        from: ${{ fromJSON(inputs.from) }}
+    env:
+      RELEASES: https://github.com/Lance4Life/household-planner-releases/releases
+      FROM: ${{ matrix.from }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Lance4Life/financial-planner
+          ref: ${{ inputs.source_ref }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: What an AppImage needs to run
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-0 libgtk-3-0 libayatana-appindicator3-1 xvfb libfuse2t64 iproute2
+      - name: The published old version, and which is newest
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/old.AppImage" "$RELEASES/download/v${FROM}/household-planner_${FROM}_linux-x86_64.AppImage"
+          curl -fsSL "$RELEASES/latest/download/latest.json" | node -e 'let s=""; process.stdin.on("data", (d) => (s += d)).on("end", () => console.log("NEW=" + JSON.parse(s).version))' >> "$GITHUB_ENV"
+          ls -la "$RUNNER_TEMP/old.AppImage"
+      - name: Update it in place and check the data
+        shell: bash
+        run: |
+          set -euo pipefail
+          Xvfb :99 -screen 0 1280x1024x24 > /dev/null 2>&1 &
+          export DISPLAY=:99
+          sleep 1
+          echo "from $FROM to $NEW"
+          timeout 900 node scripts/update-e2e.mjs --old "$RUNNER_TEMP/old.AppImage" --published --new-version "$NEW"
